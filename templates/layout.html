@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Calculations App{% endblock %}</title>
+
+  <!-- Tailwind CSS (v4, runs in the browser) -->
+  <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
+
+  <link rel="stylesheet" href="{{ url_for('static', path='css/style.css') }}">
+  {% block head %}{% endblock %}
+</head>
+
+<body class="bg-gray-100 text-gray-800 flex flex-col min-h-screen">
+
+  <!-- Header -->
+  <header class="bg-indigo-700 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center h-16">
+
+      <a id="brandLink" href="{{ url_for('read_index') }}" class="text-xl font-bold text-white">
+        Calculations App
+      </a>
+
+      <!-- Shown when logged OUT -->
+      <nav id="loggedOutNav" class="space-x-4">
+        <a href="{{ url_for('login_page') }}" class="text-white hover:text-indigo-200">Login</a>
+        <a href="{{ url_for('register_page') }}" class="bg-white text-indigo-700 px-3 py-1 rounded hover:bg-indigo-100">Register</a>
+      </nav>
+
+      <!-- Shown when logged IN -->
+      <div id="loggedInNav" class="hidden flex items-center space-x-4">
+        <span id="layoutUserWelcome" class="text-white text-sm"></span>
+        <a href="/dashboard" class="text-white hover:text-indigo-200">Dashboard</a>
+        <button id="layoutLogoutBtn" class="bg-red-600 text-white px-3 py-1 rounded hover:bg-red-700">
+          Logout
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Page content -->
+  <main class="flex-grow w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-gray-800 text-gray-300 py-4 text-center text-sm">
+    &copy; 2026 Calculations App. All rights reserved.
+  </footer>
+
+  <!-- Shared header logic for every page -->
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const token = localStorage.getItem('access_token');
+
+    if (token) {
+      // Swap the nav to the logged-in version
+      document.getElementById('loggedOutNav').classList.add('hidden');
+      document.getElementById('loggedInNav').classList.remove('hidden');
+      document.getElementById('brandLink').href = '/dashboard';
+
+      const username = localStorage.getItem('username') || 'User';
+      document.getElementById('layoutUserWelcome').textContent = `Welcome, ${username}!`;
+    }
+
+    document.getElementById('layoutLogoutBtn').addEventListener('click', () => {
+      if (confirm('Are you sure you want to logout?')) {
+        localStorage.clear();
+        window.location.href = '/login';
+      }
+    });
+  });
+  </script>
+
+  <script src="{{ url_for('static', path='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

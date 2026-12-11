@@ -1,0 +1,7 @@
+/* Custom styles go here.
+Most styling is done via the Tailwind CSS framework, 
+but you can add your own custom styles here if needed. */
+
+html {
+    scroll-behavior: smooth;
+}

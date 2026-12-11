@@ -1,0 +1,126 @@
+{% extends "layout.html" %}
+
+{% block title %}View Calculation{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-6">
+
+  <!-- Error message (hidden until needed) -->
+  <div id="errorAlert" class="hidden bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-4">
+    <span id="errorMessage"></span>
+  </div>
+
+  <!-- Shown while we wait for the API -->
+  <p id="loading">Loading calculation...</p>
+
+  <!-- Calculation details (hidden until data loads) -->
+  <div id="calcDetails" class="hidden bg-white shadow rounded-lg p-6">
+    <h2 class="text-xl font-bold mb-4">Calculation Details</h2>
+
+    <table class="min-w-full">
+      <tr><th class="text-left pr-4 py-1">Type</th>    <td id="calcType"></td></tr>
+      <tr><th class="text-left pr-4 py-1">Inputs</th>  <td id="calcInputs"></td></tr>
+      <tr><th class="text-left pr-4 py-1">Result</th>  <td id="calcResult"></td></tr>
+      <tr><th class="text-left pr-4 py-1">Created</th> <td id="calcCreated"></td></tr>
+      <tr><th class="text-left pr-4 py-1">Updated</th> <td id="calcUpdated"></td></tr>
+    </table>
+
+    <div class="mt-6 flex space-x-3">
+      <a id="editLink" href="#" class="bg-indigo-600 text-white px-4 py-2 rounded">Edit</a>
+      <button id="deleteBtn" class="bg-red-500 text-white px-4 py-2 rounded">Delete</button>
+      <a href="/dashboard" class="px-4 py-2 rounded border">Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  // 1. Get the ID that FastAPI passed into the template
+  const calcId = {{ calc_id | tojson }};
+
+  // 2. Make sure the user is logged in
+  const token = localStorage.getItem('access_token');
+  if (!token) {
+    window.location.href = '/login';
+    return;
+  }
+
+  function showError(message) {
+    document.getElementById('loading').classList.add('hidden');
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('errorAlert').classList.remove('hidden');
+  }
+
+  // 3. Ask the API for this calculation
+  async function loadCalculation() {
+    try {
+      const response = await fetch(`/calculations/${calcId}`, {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        window.location.href = '/login';
+        return;
+      }
+      if (response.status === 404) {
+        showError('Calculation not found.');
+        return;
+      }
+      if (!response.ok) {
+        showError('Could not load calculation (invalid ID?).');
+        return;
+      }
+
+      const calc = await response.json();
+
+      // 4. Put the data on the page
+      document.getElementById('calcType').textContent    = calc.type;
+      document.getElementById('calcInputs').textContent  = calc.inputs.join(', ');
+      document.getElementById('calcResult').textContent  = calc.result;
+      document.getElementById('calcCreated').textContent = new Date(calc.created_at).toLocaleString();
+      document.getElementById('calcUpdated').textContent = new Date(calc.updated_at).toLocaleString();
+      document.getElementById('editLink').href = `/dashboard/edit/${calc.id}`;
+
+      // 5. Swap "Loading..." for the details card
+      document.getElementById('loading').classList.add('hidden');
+      document.getElementById('calcDetails').classList.remove('hidden');
+    } catch (error) {
+      showError('Error loading calculation.');
+    }
+  }
+
+  loadCalculation();
+
+  // 6. Delete this calculation, then go back to the dashboard
+  document.getElementById('deleteBtn').addEventListener('click', async () => {
+    if (!confirm('Are you sure you want to delete this calculation?')) return;
+
+    try {
+      const response = await fetch(`/calculations/${calcId}`, {
+        method: 'DELETE',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        window.location.href = '/login';
+        return;
+      }
+      if (!response.ok) {
+        showError('Failed to delete calculation.');
+        return;
+      }
+
+      window.location.href = '/dashboard';
+    } catch (error) {
+      showError('Error deleting calculation.');
+    }
+  });
+
+});
+
+
+</script>{% endblock %}
