@@ -117,6 +117,33 @@ class User(Base):
         self.updated_at = utcnow()
 
 
+    def update_profile(self, db, changes: dict) -> None:
+        """
+        Update profile fields (first_name, last_name, username, email).
+
+        Args:
+            db: SQLAlchemy database session (needed to check for duplicates)
+            changes: Only the fields being changed, e.g. {"email": "new@example.com"}
+
+        Raises:
+            ValueError: If the new username or email belongs to another user
+        """
+        new_username = changes.get("username")
+        if new_username and new_username != self.username:
+            taken = db.query(User).filter(User.username == new_username).first()
+            if taken:
+                raise ValueError("Username is already taken")
+
+        new_email = changes.get("email")
+        if new_email and new_email != self.email:
+            taken = db.query(User).filter(User.email == new_email).first()
+            if taken:
+                raise ValueError("Email is already registered to another account")
+
+        self.update(**changes)
+
+
+
     @classmethod
     def register(cls, db, user_data: dict):
         """
