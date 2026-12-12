@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return fallback;
   }
 
-    function checkPasswordStrength(password) {
+  function checkPasswordStrength(password) {
     if (password.length < 8) return 'Password must be at least 8 characters long';
     if (!/[A-Z]/.test(password)) return 'Password must contain at least one uppercase letter';
     if (!/[a-z]/.test(password)) return 'Password must contain at least one lowercase letter';
@@ -42,7 +42,115 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
-  document.getElementById('passwordForm').addEventListener('submit', async (e) => {
+// --- Profile Info ---
+let savedProfile = null;
+
+function fillProfileForm(user) {
+  savedProfile = user;
+  document.getElementById('firstName').value = user.first_name;
+  document.getElementById('lastName').value = user.last_name;
+  document.getElementById('profileUsername').value = user.username;
+  document.getElementById('profileEmail').value = user.email;
+  document.getElementById('memberSince').textContent = 
+    new Date(user.created_at).toLocaleDateString();
+}
+
+async function loadProfile() {
+  try {
+    const response = await fetch('/users/me', {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (response.status === 401) {
+      localStorage.clear();
+      window.location.href = '/login';
+      return;
+    }
+    if (!response.ok) {
+      showError('Could not load your profile.');
+      return;
+    }
+    fillProfileForm(await response.json());
+    document.getElementById('profileLoading').classList.add('hidden');
+    document.getElementById('profileForm').classList.remove('hidden');
+  } catch (error) {
+    showError('Error loading profile.');
+  }
+}
+
+// Returns error message, or null if all OK
+function validateProfile(p) {
+  if (!p.first_name || !p.last_name) return 'First and last name are required';
+  if (p.first_name.length > 50 || p.last_name.length > 50) return 'Names must be 50 characters or fewer';
+  if (p.username.length < 3 || p.username.length > 50) return 'Username must be between 3 and 50 characters';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return 'Please enter a valid email address';
+  return null;
+}
+
+document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    const profile = {
+      first_name: document.getElementById('firstName').value.trim(),
+      last_name: document.getElementById('lastName').value.trim(),
+      username: document.getElementById('profileUsername').value.trim(),
+      email: document.getElementById('profileEmail').value.trim()
+    };
+
+    const validationError = validateProfile(profile);
+    if (validationError) {
+      showError(validationError);
+      return;
+    }
+
+    // Only send fields that have changed
+    const changes = {};
+    for (const field in profile) {
+      if (profile[field] !== savedProfile[field]) {
+        changes[field] = profile[field];
+      }
+    }
+    if (Object.keys(changes).length === 0) {
+      showError('No changes to save');
+      return;
+    }
+    
+    try {
+      const response = await fetch('/users/me', {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(changes)
+      });
+
+      if (response.status === 401) {
+        localStorage.clear();
+        window.location.href = '/login';
+        return;
+      }
+
+      fillProfileForm(data);
+      const data = await response.json();
+      if (!response.ok) {
+        showError(errorText(data, 'Failed to update profile'));
+        return;
+      }
+
+      // Keep the stored username and header greeting in sync
+      localStorage.setItem('username', data.username);
+      document.getElementById('layoutUserWelcome').textContent = `Welcome, ${data.username}!`;
+      
+      showSuccess('Profile updated successfully');
+    } catch (error) {
+      showError('Error updating profile');
+    }
+});
+
+loadProfile();
+
+
+document.getElementById('passwordForm').addEventListener('submit', async (e) => {
     e.preventDefault();
 
     const currentPassword = document.getElementById('currentPassword').value;
@@ -122,6 +230,41 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 
   <!-- Profile info -->
+     <div class="bg-white shadow rounded-lg p-6">
+    <h2 class="text-xl font-bold mb-4">Profile Information</h2>
+
+    <p id="profileLoading">Loading profile...</p>
+
+    <form id="profileForm" class="hidden space-y-4" novalidate>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div>
+          <label for="firstName" class="block text-sm font-medium">First Name</label>
+          <input type="text" id="firstName" class="mt-1 block w-full rounded border px-2 py-1">
+        </div>
+        <div>
+          <label for="lastName" class="block text-sm font-medium">Last Name</label>
+          <input type="text" id="lastName" class="mt-1 block w-full rounded border px-2 py-1">
+        </div>
+      </div>
+      <div>
+        <label for="profileUsername" class="block text-sm font-medium">Username</label>
+        <input type="text" id="profileUsername" autocomplete="username"
+               class="mt-1 block w-full rounded border px-2 py-1">
+      </div>
+      <div>
+        <label for="profileEmail" class="block text-sm font-medium">Email</label>
+        <input type="email" id="profileEmail" autocomplete="email"
+               class="mt-1 block w-full rounded border px-2 py-1">
+      </div>
+
+      <p class="text-xs text-gray-500">Member since <span id="memberSince"></span></p>
+
+      <button type="submit" class="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700">
+        Save Profile
+      </button>
+    </form>
+  </div>
+
 
   <!-- Change Password -->
   <div class="bg-white shadow rounded-lg p-6">
