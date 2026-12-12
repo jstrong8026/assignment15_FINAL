@@ -74,6 +74,12 @@ def view_calculation_page(request: Request, calc_id: str):
 def edit_calcualtion_page(request: Request, calc_id: str):
     return templates.TemplateResponse(request, "edit_calculation.html", {"calc_id": calc_id})
 
+
+# Profile page route
+@app.get("/profile", response_class=HTMLResponse, tags=["web"])
+def profile_page(request: Request):
+    return templates.TemplateResponse(request, "profile.html")
+
 # ------------------------------------------------------------------------------
 # Health Endpoint
 # ------------------------------------------------------------------------------
