@@ -99,6 +99,24 @@ class User(Base):
         from app.auth.jwt import get_password_hash
         return get_password_hash(password)
 
+
+    def change_password(self, current_password: str, new_password: str) -> None:
+        """
+        Change the user's password after verifying the current password.
+        
+        Args:
+            current_password: The user's current password
+            new_password: The new password to set
+            
+        Raises:
+            ValueError: If the current password is incorrect or new password is invalid
+        """
+        if not self.verify_password(current_password):
+            raise ValueError("Current password is incorrect")
+        self.password = self.hash_password(new_password)
+        self.updated_at = utcnow()
+
+
     @classmethod
     def register(cls, db, user_data: dict):
         """
