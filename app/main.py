@@ -166,7 +166,6 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
 #------
 # User Profile Endpoints
 #------
-@app.put("/users/me/password", tags=["users"])
 
 def get_db_user(current_user, db: Session) -> User:
     """Load the full User row for the logged-in user (token only has their ID)"""
@@ -204,6 +203,7 @@ def update_profile(
     db.refresh(user)
     return user
 
+@app.put("/users/me/password", tags=["users"])
 def change_password(
     password_data: PasswordUpdate,
     current_user = Depends(get_current_active_user),
