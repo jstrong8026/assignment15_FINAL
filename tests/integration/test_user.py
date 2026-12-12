@@ -11,6 +11,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
+from uuid import uuid4
+
 from app.models.user import User
 from tests.conftest import create_fake_user, managed_db_session
 
@@ -325,3 +327,25 @@ def test_error_handling():
             session.execute(text("INVALID SQL"))
     assert "INVALID SQL" in str(exc_info.value)
 
+
+def test_change_password_persists_in_database(db_session):
+    user = User(
+        first_name="Dana",
+        last_name="Persists",
+        email=f"dana_{uuid4().hex[:8]}",
+        username=f"dana_{uuid4().hex[:8]}",
+        password=User.hash_password("OldPass123!"),
+    )
+
+    db_session.add(user)
+    db_session.commit()
+
+    user.change_password("OldPass123!", "NewPass456!")
+    db_session.commit()
+
+    #Discard in-memory user and fetch from database to verify persistence
+    db_session.expire_all()  # Clear the session cache
+    reloaded = db_session.query(User).filter_by(id=user.id).first()
+
+    assert reloaded.verify_password("NewPass456!")
+    assert not reloaded.verify_password("OldPass123!")
