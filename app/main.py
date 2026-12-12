@@ -18,7 +18,7 @@ from app.models.calculation import Calculation
 from app.models.user import User
 from app.schemas.calculation import CalculationBase, CalculationResponse, CalculationUpdate
 from app.schemas.token import TokenResponse
-from app.schemas.user import UserCreate, UserResponse, UserLogin
+from app.schemas.user import UserCreate, UserResponse, UserLogin, PasswordUpdate
 from app.database import Base, get_db, engine
 
 
@@ -155,6 +155,31 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
         "access_token": auth_result["access_token"],
         "token_type": "bearer"
     }
+
+
+#------
+# User Profile Endpoints
+#------
+@app.put("/users/me/password", tags=["users"])
+def change_password(
+    password_data: PasswordUpdate,
+    current_user = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+): 
+    """Change the logged-in user's password """
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+
+    try:
+        user.change_password(password_data.current_password, password_data.new_password)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    db.commit()
+    return {"message": "Password updated successfully. Please log in again with your new password."}
+
+
 
 # ------------------------------------------------------------------------------
 # Calculations Endpoints (BREAD)
