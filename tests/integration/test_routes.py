@@ -201,3 +201,9 @@ def test_edit_calculation_page_loads(client):
     assert response.status_code == 200
     assert "editForm" in response.text
     assert '"abc123"' in response.text
+
+
+def test_profile_page_loads(client):
+    response = client.get("/profile")
+    assert response.status_code == 200
+    assert "passwordForm" in response.text
