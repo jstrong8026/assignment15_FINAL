@@ -18,7 +18,7 @@ from app.models.calculation import Calculation
 from app.models.user import User
 from app.schemas.calculation import CalculationBase, CalculationResponse, CalculationUpdate
 from app.schemas.token import TokenResponse
-from app.schemas.user import UserCreate, UserResponse, UserLogin, PasswordUpdate
+from app.schemas.user import UserCreate, UserResponse, UserLogin, PasswordUpdate, UserUpdate
 from app.database import Base, get_db, engine
 
 
@@ -167,15 +167,50 @@ def login_form(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = D
 # User Profile Endpoints
 #------
 @app.put("/users/me/password", tags=["users"])
+
+def get_db_user(current_user, db: Session) -> User:
+    """Load the full User row for the logged-in user (token only has their ID)"""
+    user = db.query(User).filter(User.id == current_user.id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found.")
+    return user
+
+
+@app.get("/users/me", response_model=UserResponse, tags=["users"])
+def read_profile(
+    current_user = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Get the logged-in user's profile."""
+    return get_db_user(current_user, db)
+
+
+@app.put("/users/me", response_model=UserResponse, tags=["users"])
+def update_profile(
+    profile_data: UserUpdate,
+    current_user = Depends(get_current_active_user),
+    db: Session = Depends(get_db)
+):
+    """Update the logged-in user's profile info."""
+    user = get_db_user(current_user, db)
+
+    changes = profile_data.model_dump(exclude_unset=True, exclude_none=True)
+    try:
+        user.update_profile(db, changes)
+    except ValueError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+
+    db.commit()
+    db.refresh(user)
+    return user
+
 def change_password(
     password_data: PasswordUpdate,
     current_user = Depends(get_current_active_user),
     db: Session = Depends(get_db)
 ): 
     """Change the logged-in user's password """
-    user = db.query(User).filter(User.id == current_user.id).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found.")
+    user = get_db_user(current_user, db)
 
     try:
         user.change_password(password_data.current_password, password_data.new_password)
