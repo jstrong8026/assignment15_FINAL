@@ -130,12 +130,13 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
         return;
       }
 
-      fillProfileForm(data);
       const data = await response.json();
       if (!response.ok) {
         showError(errorText(data, 'Failed to update profile'));
         return;
       }
+
+      fillProfileForm(data);
 
       // Keep the stored username and header greeting in sync
       localStorage.setItem('username', data.username);
@@ -143,6 +144,7 @@ document.getElementById('profileForm').addEventListener('submit', async (e) => {
       
       showSuccess('Profile updated successfully');
     } catch (error) {
+      console.error(error);
       showError('Error updating profile');
     }
 });
