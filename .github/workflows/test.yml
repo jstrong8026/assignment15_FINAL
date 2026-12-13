@@ -99,8 +99,8 @@ jobs:
         with:
           push: true
           tags: |
-            jstrong8026/601_module15_FINAL:latest
-            jstrong8026/601_module15_FINAL:${{ github.sha }}
+            jstrong8026/601_module15_final:latest
+            jstrong8026/601_module15_final:${{ github.sha }}
           platforms: linux/amd64,linux/arm64
-          cache-from: type=registry,ref=jstrong8026/601_module15_FINAL:cache
+          cache-from: type=registry,ref=jstrong8026/601_module15_final:cache
           cache-to: type=inline,mode=max
